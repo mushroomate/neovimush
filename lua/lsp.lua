@@ -365,6 +365,18 @@ servers.lua_ls = {
     }
 }
 
+-- Q 语言: 迷你大纲 LSP (Sub/Function/Event/Dim -> document symbols)
+servers.q_oss = {
+    cmd = { 'python3', vim.fn.stdpath('config') .. '/lsp/q_server.py' },
+    filetypes = { 'q' },
+    workspace_required = false,
+    single_file_support = true,
+    root_dir = function(bufnr, on_dir)
+        local fname = vim.api.nvim_buf_get_name(bufnr)
+        on_dir(vim.fs.dirname(fname))
+    end,
+}
+
 servers.biome = {
     -- Neovim 0.12+: vim.lsp.enable() 不会自动拼接 'lsp-proxy' 参数，
     -- 只传 biome 会导致进程秒退，必须显式指定 cmd。
