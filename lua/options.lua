@@ -28,6 +28,9 @@ vim.opt.softtabstop = 4  -- number of speces in tab when editing
 vim.opt.shiftwidth = 4   -- insert 4 space on a tab
 vim.opt.expandtab = true -- tabs are spaces, mainly because of pythn
 
+-- Encoding: legacy Chinese files (.Q/.bak etc. are GBK/GB18030)
+vim.opt.fileencodings = { 'ucs-bom', 'utf-8', 'gb18030', 'cp936', 'big5', 'latin1' }
+
 -- UI config
 vim.opt.number = true         -- show absolute number
 vim.opt.relativenumber = true -- add numbers to each line on the left side
