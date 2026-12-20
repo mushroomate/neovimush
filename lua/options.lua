@@ -51,6 +51,68 @@ vim.opt.hlsearch = true   -- do highlight matches
 vim.opt.ignorecase = true -- ignore case in searches by default
 vim.opt.smartcase = true  -- but make it case sensitive if an uppercase is entered
 
+-- Returns the larger dimension (width or height) of the primary screen in
+-- pixels, used to pick the Neovide font size. Detection chain:
+-- PowerShell (Windows / WSL) -> wlr-randr (Wayland) -> xrandr (X11/XWayland).
+-- Returns nil when nothing works.
+local function screen_max_dimension()
+    -- Windows native or WSL (via interop)
+    if vim.fn.executable('powershell.exe') == 1 then
+        local out = vim.fn.system({ 'powershell.exe', '-NoProfile', '-Command',
+            '(Get-CimInstance Win32_VideoController).CurrentHorizontalResolution' })
+        local max_w = 0
+        for num in out:gmatch('%d+') do
+            max_w = math.max(max_w, tonumber(num))
+        end
+        if max_w > 0 then
+            return max_w
+        end
+    end
+
+    -- Wayland (wlroots-based compositors: niri, sway, hyprland)
+    if vim.env.WAYLAND_DISPLAY and vim.fn.executable('wlr-randr') == 1 then
+        local out = vim.fn.system({ 'wlr-randr' })
+        for line in out:gmatch('[^\r\n]+') do
+            if line:find('(current)', 1, true) then
+                local w, h = line:match('(%d+)x(%d+)')
+                if w then
+                    return math.max(tonumber(w), tonumber(h))
+                end
+            end
+        end
+    end
+
+    -- X11 / XWayland: prefer the primary output, else the first connected one
+    if vim.fn.executable('xrandr') == 1 then
+        local primary, first
+        for line in vim.fn.system({ 'xrandr', '--current' }):gmatch('[^\r\n]+') do
+            local tok = {}
+            for t in line:gmatch('%S+') do
+                tok[#tok + 1] = t
+            end
+            if tok[2] == 'connected' then
+                local is_primary = tok[3] == 'primary'
+                local geom = tok[is_primary and 4 or 3]
+                local w, h
+                if geom then
+                    w, h = geom:match('^(%d+)x(%d+)')
+                end
+                if w then
+                    local dim = math.max(tonumber(w), tonumber(h))
+                    if is_primary then
+                        primary = primary or dim
+                    else
+                        first = first or dim
+                    end
+                end
+            end
+        end
+        return primary or first
+    end
+
+    return nil
+end
+
 -- GUI setting
 if vim.g.neovide then
     -- clipboard
@@ -114,9 +176,11 @@ if vim.g.neovide then
     -- enable multigrid mode
     vim.g.neovide_multigrid = true
 
-    -- font setting
-    -- vim.opt.guifont = "Inconsolata Nerd Font Mono:h16"
-    vim.opt.guifont = "DepartureMono Nerd Font Propo,Inconsolata Nerd Font Mono:h14"
+    -- font setting: size adapts to screen resolution (2K+ -> h14, below -> h11)
+    -- alternative single font: "Inconsolata Nerd Font Mono"
+    local screen_dim = screen_max_dimension() -- nil if detection fails -> fallback h11
+    local font_size = screen_dim and screen_dim >= 2560 and 14 or 11
+    vim.opt.guifont = ("DepartureMono Nerd Font Propo,Inconsolata Nerd Font Mono:h%d"):format(font_size)
 
     -- window size
     vim.g.neovide_remember_window_size = true

@@ -29,6 +29,7 @@ require('lsp')        -- Mason, LSP, nvim-cmp, lspsaga, DAP keymaps
 - **Leader 键**：空格
 - **colorscheme**：`monokai-pro`，日夜双滤镜（均为 `spectrum`）
 - **跨平台**：`options.lua` 中区分 Windows（pwsh）、Linux（zsh）、WSL、Neovide，分别设置 shell、剪切板、字体等；文件行尾统一 LF（`fileformat=unix`，CRLF 文件仍会被检测并保留）
+- **Neovide 字体**：字号按屏幕分辨率自适应（`options.lua` 的 `screen_max_dimension()`）：主屏 ≥2560px → h14，否则 h11；检测链 PowerShell（Windows/WSL）→ wlr-randr（Wayland）→ xrandr（X11/XWayland），全部失败回退 h11
 - **Treesitter 自动安装解析器**：通过 `configs.setup` 配置，`ensure_installed` 显式安装 lua, python, json, yaml, markdown, bash, rust
 - **spell check**：`cspell.json` 位于 repo 根目录，CSpell 通过 `null-ls` 集成
 - **Org 笔记**：`neorg`
